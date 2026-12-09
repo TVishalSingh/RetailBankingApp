@@ -1,120 +1,145 @@
 # RetailBankingApp
 
-A simplified Retail Banking Android application built for a coding assessment. The app demonstrates a splash screen, mock login, account summary backed by a public REST API, bottom navigation, and unit tests.
+Simple Android retail banking demo app made for the coding assessment.
 
-## Features
+It includes a splash screen, mock login, account summary screen, bottom navigation, API integration with JSONPlaceholder, and a few unit tests.
 
-- **Splash screen**: AndroidX SplashScreen API (`core-splashscreen`) plus an in-app branded splash screen with a smooth transition to login.
-- **Login**: Username/password form with required-field validation and mock credential authentication.
-  - Demo credentials: `testuser` / `Password123`
-- **Home (Account Summary)**:
-  - Fetches customer data from `GET https://jsonplaceholder.typicode.com/users` and uses the first returned user as the logged-in customer.
-  - Displays welcome message and customer name, username, and email.
-  - Displays three locally mocked accounts (Current Account, Savings Account, Credit Card) with masked numbers and balances.
-  - Shows a loading indicator during the API request.
-  - Shows a meaningful error message with a retry action when the request fails.
-  - Supports **pull-to-refresh** to reload customer information.
-  - Supports **account details** (tap an account to view details).
-- **Bottom navigation**: Home, Payments, Cards, and Profile tabs (post-login). Selected tab is highlighted, tab state is preserved on switch, and the customer API is fetched once (no repeated requests on tab switches).
-- **Profile**: Displays basic customer information and a logout action that clears the mock session.
-- **Placeholder tabs**: Payments and Cards screens.
-- **Session management**: Mock login session is persisted locally (username/login flag only; no password) so the session is maintained across app restarts until logout.
-- **Dark mode**: Supports system light/dark theme (Material 3 dynamic color on supported devices).
-- **Accessibility**: Labeled inputs/actions, content descriptions for key controls/icons, and merged semantics for account cards.
-- **UI test**: Compose UI test for login validation.
+## What the app does
 
-## Tech stack
+- **Splash screen**
+  - Uses AndroidX SplashScreen (`core-splashscreen`) and then shows a small in-app splash screen before moving to login.
 
-| Area | Choice |
-|---|---|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Architecture | MVVM with a small repository layer (UI / ViewModel / Repository / Data source) |
-| Networking | Retrofit + OkHttp + Gson converter |
-| Async | Kotlin Coroutines |
-| State | `StateFlow` collected with `collectAsStateWithLifecycle` |
-| Navigation | Jetpack Navigation Compose (root graph + nested bottom-nav graph) |
-| Dependency injection | Manual DI via a small `AppContainer` (constructor injection) |
-| Testing | JUnit4, MockK, `kotlinx-coroutines-test` |
-| Build | Gradle Kotlin DSL + version catalog |
+- **Login**
+  - Username/password login with basic validation (required fields).
+  - Mock login only (no real authentication).
+  - Demo credentials:
+    - Username: `testuser`
+    - Password: `Password123`
 
-## Architecture
+- **Home (Account Summary)**
+  - Calls `GET https://jsonplaceholder.typicode.com/users`
+  - Uses the first user from the response as the logged-in customer.
+  - Shows welcome message, name, username, email.
+  - Shows 3 mock bank accounts (local data, not from API):
+    - Current Account `**** 1234` `£5,250.00`
+    - Savings Account `**** 5678` `£12,750.00`
+    - Credit Card `**** 9012` `£1,200.00`
+  - Shows loading while API call is running.
+  - Shows error message + retry if API fails.
+  - Pull to refresh reloads customer data.
+  - Tap an account to open account details.
 
-The project is organized by responsibility:
+- **Bottom navigation (after login)**
+  - Tabs: Home, Payments, Cards, Profile
+  - Selected tab is highlighted
+  - Tab state is kept when switching tabs
+  - Customer API is not called again on every tab switch
 
-```
+- **Profile**
+  - Shows basic customer info
+  - Logout button clears mock session and goes back to login
+
+- **Payments / Cards**
+  - Placeholder screens
+
+- **Other bonus items included**
+  - Mock session is kept locally (SharedPreferences, only login flag + username, no password)
+  - Supports system dark mode
+  - Basic accessibility labels/content descriptions added
+  - One Compose UI test added
+
+## Tech stack / libraries
+
+- Kotlin
+- Jetpack Compose (Material 3)
+- MVVM
+- Retrofit + OkHttp + Gson
+- Kotlin Coroutines
+- StateFlow
+- Navigation Compose
+- JUnit4, MockK, kotlinx-coroutines-test
+- Gradle (Kotlin DSL) + version catalog
+
+## Project structure (main parts)
+
+```text
 app/src/main/java/com/my/retailbankingapp/
 ├── MainActivity.kt
-├── AppContainer.kt                  # Manual DI / composition root
-├── domain/model/                    # Domain models (Customer, BankAccount)
+├── AppContainer.kt                  # simple manual DI
+├── domain/model/                    # Customer, BankAccount
 ├── data/
-│   ├── auth/                        # AuthRepository + FakeAuthRepository (mock credentials)
-│   ├── remote/                      # Retrofit API + DTOs
-│   ├── repository/                  # CustomerRepository + DefaultCustomerRepository, AccountsRepository
-│   └── session/                     # In-memory SessionManager (StateFlow)
+│   ├── auth/                        # mock login check
+│   ├── remote/                      # Retrofit API + DTO
+│   ├── repository/                  # customer repo + mock accounts
+│   └── session/                     # mock session (SharedPreferences)
 └── ui/
-    ├── navigation/                  # Root nav graph + MainScreen bottom navigation
-    ├── splash/                      # Splash screen
-    ├── login/                       # Login screen + LoginViewModel + UiState
-    ├── home/                        # Home screen + HomeViewModel + UiState
-    ├── payments/                    # Payments placeholder
-    ├── cards/                       # Cards placeholder
-    ├── profile/                     # Profile screen
-    └── theme/                       # Compose theme
+    ├── navigation/                  # nav graph + bottom nav
+    ├── splash/
+    ├── login/
+    ├── home/
+    ├── payments/
+    ├── cards/
+    ├── profile/
+    └── theme/
 ```
 
-### Key decisions
+## Architecture / decisions
 
-- **MVVM + repository boundary**: ViewModels own UI state and business/UI logic; repositories abstract data sources. `CustomerRepository` is an interface so data fetching can be tested with fakes/mocks. This keeps screens simple and components independently testable.
-- **Manual DI (`AppContainer`)**: For an app of this size, a lightweight container keeps construction explicit and avoids annotation-processing/build complexity. The same constructor-injection style scales to Hilt if the project grows.
-- **StateFlow for UI state**: ViewModels expose immutable `UiState` via `StateFlow`; Compose collects it lifecycle-aware. This gives predictable state rendering and easy unit testing.
-- **Navigation structure**: A root `NavHost` handles `Splash -> Login -> Main` flow. `MainScreen` owns a nested `NavHost` for bottom tabs. Tab navigation uses `saveState`/`restoreState` and `launchSingleTop` to preserve tab state and avoid unnecessary recreation.
-- **No repeated API calls on tab switch**: `HomeViewModel` is scoped to `MainScreen` and fetches customer data once in `init` (with a guard against in-flight duplicates). Profile reads the same loaded state.
-- **Mocked banking data**: JSONPlaceholder provides user data only; account numbers/balances are locally mocked in `AccountsRepository` as required.
-- **Mock auth/session only**: Credentials are validated against a local fake (`testuser` / `Password123`). No real authentication, no password persistence. Session state is persisted locally as a mock session flag/username only (no password) and cleared on logout.
-- **Splash best practice**: Uses the AndroidX SplashScreen API for launch, then an in-app branded splash for a smooth transition to login.
+- I used **MVVM** because it is simple for this size and easy to test.
+- `CustomerRepository` is an interface so the API layer can be mocked/faked in tests.
+- `HomeViewModel` loads customer data once and keeps it in UI state, so switching tabs does not trigger repeated API calls.
+- Account data is mocked locally because JSONPlaceholder users API does not return bank account/balance details.
+- Login is mock only (`testuser` / `Password123`) and passwords are not stored.
+- Session is stored as a small local mock session (username + logged-in flag). No token/password storage.
+- I used manual DI (`AppContainer`) instead of Hilt to keep setup light for this small project.
+- Navigation is split into:
+  - root flow: Splash -> Login -> Main
+  - bottom nav flow inside Main: Home/Payments/Cards/Profile
 
-## Build & run
+## Build / run
 
-### Prerequisites
-- Android Studio (recent version recommended)
-- Android SDK 36 installed
-- JDK 11+
+### Requirements
+- Android Studio (recent)
+- Android SDK installed
+- JDK 11+ (JDK 17 is fine)
 
-### Run the app
-1. Open the project in Android Studio.
-2. Let Gradle sync complete.
-3. Select an emulator or device (min SDK 24).
-4. Run the `app` configuration.
+### Steps
+1. Open this project in Android Studio.
+2. Let Gradle sync finish.
+3. Run on emulator/device (minSdk 24).
 
-Or from the command line (Windows):
+Command line (Windows):
 
 ```powershell
 .\gradlew.bat assembleDebug
 ```
 
-Install the generated APK from `app/build/outputs/apk/debug/`.
+APK output:
 
-## Run unit tests
+`app/build/outputs/apk/debug/`
+
+## Tests
+
+Run unit tests:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 ```
 
-### Included tests
+Tests included:
 
-- `FakeAuthRepositoryTest` — verifies mock login succeeds for valid credentials and fails for invalid/unknown credentials.
-- `LoginViewModelTest` — verifies required-field validation, successful login updates session/state, and invalid credentials produce an error state.
-- `DefaultCustomerRepositoryTest` — verifies successful customer fetch maps the first API user to the domain model, and API/empty-response failures are handled.
-- `HomeViewModelTest` — verifies account-summary state is populated on success and exposes an error on failure (uses `MainDispatcherRule` for coroutine dispatcher control).
-- `LoginScreenTest` (androidTest, Compose UI) — verifies login validation errors are shown when fields are blank.
+- `FakeAuthRepositoryTest` - checks mock login success/failure cases
+- `LoginViewModelTest` - checks validation and login state updates
+- `DefaultCustomerRepositoryTest` - checks API mapping (first user) and failure/empty cases
+- `HomeViewModelTest` - checks home screen state for success/failure
+- `LoginScreenTest` (androidTest) - simple Compose UI test for login validation
 
-## Known limitations
+## Limitations / notes
 
-- No real authentication or secure credential storage (mock only, by design).
-- Mock session persistence stores only a local logged-in flag/username (no tokens/passwords) in SharedPreferences.
-- JSONPlaceholder user data is used as demo customer data; account details are static mocks.
-- No offline caching, pagination, or advanced error taxonomy.
-- Payments/Cards are placeholder screens.
-- Only a small set of automated tests is included (unit tests + one Compose UI test).
-- Dependency versions are aligned to AGP 8.11.2 / compileSdk 36; use the included Gradle wrapper for consistent builds.
+- No real banking backend/auth.
+- No password or sensitive credential storage.
+- Session is only a mock local session (SharedPreferences).
+- Payments and Cards are placeholders.
+- Customer comes from JSONPlaceholder; account/balance data is static mock data.
+- Error handling is basic (good enough for demo).
+- Only a small test set is included.
